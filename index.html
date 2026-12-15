@@ -406,6 +406,14 @@ function playerStatus(name) {
   return { state: 'in', round, op: op.name };
 }
 
+/* Geschätzte Anwurfzeit: erstes Match ~10 Min nach Sessionbeginn, dann je nach Runde */
+const GAP = { '1':60, '2':60, '3':80, '4':80, 'QF':120, 'SF':135, 'F':0 };
+function eta(m) {
+  const same = S.data.matches.filter(x => x.start === m.start).sort((a,b) => a.no - b.no);
+  const k = Math.max(0, same.indexOf(m));
+  return m.start + (10 + k * (GAP[m.round] ?? 60)) * 6e4;
+}
+
 /* ---------- Bausteine ---------- */
 function matchCard(m) {
   const fav = isFav(m.p1.name) || isFav(m.p2.name);
@@ -417,11 +425,11 @@ function matchCard(m) {
   };
   let mid;
   if (m.score) mid = `<div class="ms">${m.score[0]}:${m.score[1]}${m.status==='live' ? '<span class="lv">LÄUFT</span>' : ''}</div>`;
-  else mid = `<div class="ms"><span class="t">${hm(m.start)}</span></div>`;
+  else mid = `<div class="ms"><span class="t"><small style="display:block;font-size:10px;font-family:Inter,sans-serif;font-weight:600;color:var(--dim);letter-spacing:.5px">CA.</small>${hm(eta(m))}</span></div>`;
   const sets = m.sets.length ? `<div class="setchips">${m.sets.map((s,i)=>`<span class="${s[0]>s[1]?'w1':'w2'}">S${i+1} ${s[0]}–${s[1]}</span>`).join('')}</div>` : '';
   return `<div class="match ${fav?'fav':''} ${m.status==='live'?'live':''} ${open?'open':''}" data-no="${m.no}">
     <button class="mrow" data-toggle="${m.no}">${side(m.p1,1)}${mid}${side(m.p2,2)}</button>
-    <div class="mdet">${sets || ''}<div class="info">Match ${m.no} · ${ROUND[m.round]||''} · Best of ${m.firstTo*2-1} Sätzen · ${dayLong(m.start)}, ${hm(m.start)} Uhr${m.sets.length ? ' · Zahlen = gewonnene Legs pro Satz' : ''}</div></div>
+    <div class="mdet">${sets || ''}<div class="info">Match ${m.no} · ${ROUND[m.round]||''} · Best of ${m.firstTo*2-1} Sätzen · ${dayLong(m.start)}, ${m.status === 'upcoming' ? 'ca. ' + hm(eta(m)) : 'Session ab ' + hm(m.start)} Uhr${m.sets.length ? ' · Zahlen = gewonnene Legs pro Satz' : ''}</div></div>
   </div>`;
 }
 
@@ -477,7 +485,7 @@ function stage(ss) {
 
 function mini(m, now) {
   const n = (p, r) => p.name ? `<span style="${m.winner && ((m.winner===1)!==(r===1)) ? 'color:var(--muted)' : ''}">${esc(p.name)}</span>` : '<span class="tbd">offen</span>';
-  return `<div class="mini ${now?'now':''}"><span class="n">${m.no}</span><span>${n(m.p1,1)}</span><span class="s">${m.score ? m.score[0]+':'+m.score[1] : '–'}</span><span class="r">${n(m.p2,2)}</span></div>`;
+  return `<div class="mini ${now?'now':''}"><span class="n">${m.no}</span><span>${n(m.p1,1)}</span><span class="s">${m.score ? m.score[0]+':'+m.score[1] : `<span style="font-size:14px;color:var(--muted);font-weight:600">${hm(eta(m))}</span>`}</span><span class="r">${n(m.p2,2)}</span></div>`;
 }
 
 /* ---------- Ansichten ---------- */
