@@ -410,7 +410,6 @@ function stage(ss) {
       <div class="board">${p(cur.p1,1)}${big}${p(cur.p2,2)}</div>
       ${cur.sets.length ? `<div class="setchips">${cur.sets.map((s,i)=>`<span class="${s[0]>s[1]?'w1':'w2'}">S${i+1} ${s[0]}–${s[1]}</span>`).join('')}</div>` : ''}
       <div class="minilist">${live.matches.map(m => mini(m, m === cur)).join('')}</div>
-      <div class="note">Ergebnisse kommen mit ein paar Minuten Verzögerung. Echte Live-Punkte folgen in Stufe 2.</div>
     </section>`;
   }
   if (next) {
@@ -559,8 +558,7 @@ function viewStats() {
         <h2 class="sec">Überraschungen: Gesetzte raus</h2><div class="rank">${seedsOut.map((s,i)=>`<div class="rk"><span class="i">${esc(s.seed)}</span><div><b>${esc(s.name)}</b><small>gegen ${esc(s.by)} · ${ROUND[s.round]}</small></div><span></span></div>`).join('') || '<div class="empty">Noch alle Gesetzten dabei</div>'}</div>
         <h2 class="sec">Pech gehabt: hoher Average, trotzdem verloren</h2><div class="rank">${losers.map(rk).join('') || '<div class="empty">–</div>'}</div>
       </div>
-    </div>
-    <div class="note" style="margin-top:14px">180er und Checkouts kommen in Stufe 2 mit der Live-Quelle.</div>`;
+    </div>`;
 }
 
 /* ---------- Spieler-Blatt ---------- */
@@ -600,7 +598,7 @@ function render() {
   const v = { jetzt: viewJetzt, plan: viewPlan, baum: viewBaum, spieler: viewSpieler, stats: viewStats }[S.view] || viewJetzt;
   const scrollTree = document.querySelector('.tree')?.scrollLeft;
   main.innerHTML = (S.error ? `<div class="err">${esc(S.error)}</div>` : '') + v() +
-    `<footer>Daten: <a href="${WIKI}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · Zeiten in deutscher Zeit<br>Treble · Stufe 1</footer>`;
+    `<footer>Daten: <a href="${WIKI}" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA) · Zeiten in deutscher Zeit<br>Treble</footer>`;
   if (S.view === 'plan') { const on = document.querySelector('.day.on'); on && on.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   if (S.view === 'baum' && scrollTree) document.querySelector('.tree').scrollLeft = scrollTree;
 }
