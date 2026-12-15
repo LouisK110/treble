@@ -339,6 +339,51 @@ function allBracketRounds() {
   ['QF','SF','F'].forEach((k, ri) => out.push({ round: k, pairs: (b.finals[ri] || []) }));
   return out;
 }
+const lastName = n => n ? n.split(' ').slice(-1)[0] : '?';
+function feederText(rounds, ri, pi, side) {
+  if (ri === 0) return null;
+  const f = rounds[ri-1].pairs[pi*2 + side];
+  if (!f) return null;
+  const [a, b] = f;
+  if (!a.name && !b.name) return null;
+  return `${lastName(a.name)} / ${lastName(b.name)}`;
+}
+/* Paarungen einer Runde aus dem Turnierbaum, die (noch) nicht im Spielplan stehen */
+function unscheduledPairs(round) {
+  const rounds = allBracketRounds();
+  const ri = rounds.findIndex(r => r.round === round);
+  if (ri < 0) return [];
+  const scheduled = new Set();
+  S.data.matches.filter(m => m.round === round).forEach(m => { if (m.p1.name) scheduled.add(m.p1.name); if (m.p2.name) scheduled.add(m.p2.name); });
+  const out = [];
+  rounds[ri].pairs.forEach((pair, pi) => {
+    const [a, b] = pair;
+    if ((a.name && scheduled.has(a.name)) || (b.name && scheduled.has(b.name))) return;
+    const ta = a.name || feederText(rounds, ri, pi, 0);
+    const tb = b.name || feederText(rounds, ri, pi, 1);
+    if (!a.name && !b.name) return; // noch komplett offen
+    out.push({ a, b, ta, tb, round });
+  });
+  return out;
+}
+function pendingBlock(round) {
+  const list = unscheduledPairs(round);
+  if (!list.length) return '';
+  const side = (p, t, r) => p.name
+    ? `<div class="mp ${r?'r':''}"><div class="nm">${r ? seedHtml(p.name) : ''}${esc(p.name)}${r ? '' : seedHtml(p.name)}</div></div>`
+    : `<div class="mp ${r?'r':''}"><div class="nm tbd">Sieger ${esc(t || 'offen')}</div></div>`;
+  return `<div class="sess"><div class="sesshead"><b>${ROUND[round]}</b><span>Paarungen stehen fest · Termin folgt</span></div>
+    ${list.map(x => {
+      const fav = isFav(x.a.name) || isFav(x.b.name);
+      return `<div class="match ${fav?'fav':''}"><div class="mrow">${side(x.a, x.ta, 0)}<div class="ms"><span class="t">vs</span></div>${side(x.b, x.tb, 1)}</div></div>`;
+    }).join('')}</div>`;
+}
+function emptyRoundsIn(sessList) {
+  const rs = [];
+  sessList.forEach(s => { if (s.matches.some(m => !m.p1.name && !m.p2.name) && !rs.includes(s.round)) rs.push(s.round); });
+  return rs;
+}
+
 function playerStatus(name) {
   const rounds = allBracketRounds();
   let last = null;
@@ -366,7 +411,7 @@ function matchCard(m) {
   const open = S.open.has(m.no);
   const side = (p, i) => {
     const cls = m.winner ? (m.winner === i ? 'win' : 'lose') : '';
-    const nm = p.name ? `${i===2 ? seedHtml(p.name) : ''}${esc(p.name)}${i===1 ? seedHtml(p.name) : ''}` : '<span class="tbd">steht noch aus</span>';
+    const nm = p.name ? `${i===2 ? seedHtml(p.name) : ''}${esc(p.name)}${i===1 ? seedHtml(p.name) : ''}` : '<span class="tbd">Ansetzung folgt</span>';
     return `<div class="mp ${i===2?'r':''} ${cls}"><div class="nm">${nm}</div>${p.avg ? `<div class="av">Ø ${p.avg.toFixed(2)}</div>` : ''}</div>`;
   };
   let mid;
@@ -382,7 +427,9 @@ function matchCard(m) {
 function sessionBlock(s) {
   const tag = s.state === 'live' ? '<span class="tag live">Live</span>' : s.state === 'done' ? '<span class="tag done">Beendet</span>' : '';
   return `<div class="sess"><div class="sesshead"><b>${SESS[s.session]||s.session}</b><span>${fmt(s.start,{weekday:'short',day:'2-digit',month:'2-digit'})} · ${hm(s.start)} Uhr · ${ROUND[s.round]||''}</span>${tag}</div>
-    ${s.matches.map(matchCard).join('')}</div>`;
+    ${s.matches.every(m => !m.p1.name && !m.p2.name)
+      ? `<div class="empty" style="text-align:left;padding:12px 14px">${s.matches.length} Matches · Ansetzung folgt</div>`
+      : s.matches.map(matchCard).join('')}</div>`;
 }
 
 function countdown(ts) {
@@ -446,7 +493,7 @@ function viewJetzt() {
     </div>
     <div>
       ${recent.length ? `<h2 class="sec">Letzte Ergebnisse</h2>${recent.map(sessionBlock).join('')}` : ''}
-      ${upcoming.length ? `<h2 class="sec">Als Nächstes</h2>${upcoming.filter(s => !live || s !== live).map(sessionBlock).join('')}` : ''}
+      ${upcoming.length ? `<h2 class="sec">Als Nächstes</h2>${upcoming.filter(s => !live || s !== live).map(sessionBlock).join('')}${emptyRoundsIn(upcoming).map(pendingBlock).join('')}` : ''}
     </div>
   </div>`;
 }
@@ -463,7 +510,8 @@ function viewPlan() {
   const daySess = ss.filter(s => dayKey(s.start) === S.day);
   return `<div class="days" id="days">${days.map(chip).join('')}</div>
     <h2 class="sec">${dayLong(daySess[0].start)}</h2>
-    <div class="cols2">${daySess.map(sessionBlock).join('')}</div>`;
+    <div class="cols2">${daySess.map(sessionBlock).join('')}</div>
+    ${emptyRoundsIn(daySess).map(pendingBlock).join('')}`;
 }
 
 function bm(pair, round) {
