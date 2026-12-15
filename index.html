@@ -90,6 +90,16 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .setchips span{font-family:var(--num);font-weight:600;font-size:15px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:3px 8px;color:var(--muted)}
 .setchips span.w1{color:var(--text);border-color:rgba(31,174,91,.5)}
 .setchips span.w2{color:var(--text);border-color:rgba(229,49,58,.5)}
+.setchips span.cur{color:#fff;background:rgba(229,49,58,.25);border-color:var(--red);animation:blink 1.6s infinite}
+@keyframes blink{50%{background:rgba(229,49,58,.08)}}
+.board .avg{margin-top:8px}
+.board .avg b{display:block;font-family:var(--num);font-weight:700;font-size:24px;color:var(--cream);line-height:1}
+.board .avg span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+.board .avg.dim b{color:var(--muted);font-size:20px}
+.curset{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px auto 4px;padding:8px 16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(229,49,58,.35);width:max-content}
+.curset span{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
+.curset b{font-family:var(--num);font-weight:800;font-size:30px;line-height:1;letter-spacing:1px}
+.curset b i{font-style:normal;color:var(--dim);margin:0 4px}
 .count{font-family:var(--num);font-weight:800;font-size:56px;line-height:1;margin:16px 0 2px;letter-spacing:1px}
 .count small{font-size:22px;color:var(--muted);font-weight:600;margin:0 6px 0 2px}
 .note{font-size:12px;color:var(--dim);margin-top:12px}
@@ -141,7 +151,7 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .seed.q{background:transparent;color:var(--muted);border:1px solid var(--line)}
 .ms{text-align:center;font-family:var(--num);font-weight:800;font-size:26px;letter-spacing:1px}
 .ms .t{font-size:16px;font-weight:600;color:var(--muted);letter-spacing:.5px}
-.ms .lv{display:block;font-size:10px;font-family:Inter,sans-serif;font-weight:700;color:var(--red);letter-spacing:1px}
+.ms .lv{display:block;white-space:nowrap;font-size:10px;font-family:Inter,sans-serif;font-weight:700;color:var(--red);letter-spacing:1px}
 .mdet{display:none;padding:0 14px 14px;border-top:1px dashed var(--line)}
 .match.open .mdet{display:block}
 .mdet .setchips{justify-content:flex-start;margin-top:12px}
@@ -414,6 +424,32 @@ function eta(m) {
   return m.start + (10 + k * (GAP[m.round] ?? 60)) * 6e4;
 }
 
+function setDone(set, i, firstTo) {
+  const hi = Math.max(...set), lo = Math.min(...set);
+  const decider = i === firstTo * 2 - 2;
+  return decider ? (hi >= 3 && (hi - lo >= 2 || hi >= 6)) : hi >= 3;
+}
+/* Aktueller Satz eines laufenden Matches: {n, legs:[a,b]} */
+function currentSet(m) {
+  if (m.status !== 'live') return null;
+  const last = m.sets[m.sets.length - 1];
+  if (last && !setDone(last, m.sets.length - 1, m.firstTo)) return { n: m.sets.length, legs: last, idx: m.sets.length - 1 };
+  return { n: m.sets.length + 1, legs: [0, 0], idx: -1 };
+}
+function chips(m) {
+  const cs = currentSet(m);
+  return m.sets.map((st, i) => {
+    const cur = cs && cs.idx === i;
+    return `<span class="${cur ? 'cur' : st[0] > st[1] ? 'w1' : 'w2'}">S${i+1} ${st[0]}–${st[1]}</span>`;
+  }).join('');
+}
+/* Turnier-Average aus den bisher beendeten Matches */
+function tourAvg(name, exceptNo) {
+  const a = S.data.matches.filter(x => x.status === 'finished' && x.no !== exceptNo && (x.p1.name === name || x.p2.name === name))
+    .map(x => (x.p1.name === name ? x.p1 : x.p2).avg).filter(Boolean);
+  return a.length ? a.reduce((s, v) => s + v, 0) / a.length : null;
+}
+
 /* ---------- Bausteine ---------- */
 function matchCard(m) {
   const fav = isFav(m.p1.name) || isFav(m.p2.name);
@@ -424,9 +460,10 @@ function matchCard(m) {
     return `<div class="mp ${i===2?'r':''} ${cls}"><div class="nm">${nm}</div>${p.avg ? `<div class="av">Ø ${p.avg.toFixed(2)}</div>` : ''}</div>`;
   };
   let mid;
-  if (m.score) mid = `<div class="ms">${m.score[0]}:${m.score[1]}${m.status==='live' ? '<span class="lv">LÄUFT</span>' : ''}</div>`;
+  const cs = currentSet(m);
+  if (m.score) mid = `<div class="ms">${m.score[0]}:${m.score[1]}${cs ? `<span class="lv">S${cs.n} · ${cs.legs[0]}:${cs.legs[1]}</span>` : ''}</div>`;
   else mid = `<div class="ms"><span class="t"><small style="display:block;font-size:10px;font-family:Inter,sans-serif;font-weight:600;color:var(--dim);letter-spacing:.5px">CA.</small>${hm(eta(m))}</span></div>`;
-  const sets = m.sets.length ? `<div class="setchips">${m.sets.map((s,i)=>`<span class="${s[0]>s[1]?'w1':'w2'}">S${i+1} ${s[0]}–${s[1]}</span>`).join('')}</div>` : '';
+  const sets = m.sets.length ? `<div class="setchips">${chips(m)}</div>` : '';
   return `<div class="match ${fav?'fav':''} ${m.status==='live'?'live':''} ${open?'open':''}" data-no="${m.no}">
     <button class="mrow" data-toggle="${m.no}">${side(m.p1,1)}${mid}${side(m.p2,2)}</button>
     <div class="mdet">${sets || ''}<div class="info">Match ${m.no} · ${ROUND[m.round]||''} · Best of ${m.firstTo*2-1} Sätzen · ${dayLong(m.start)}, ${m.status === 'upcoming' ? 'ca. ' + hm(eta(m)) : 'Session ab ' + hm(m.start)} Uhr${m.sets.length ? ' · Zahlen = gewonnene Legs pro Satz' : ''}</div></div>
@@ -458,13 +495,20 @@ function stage(ss) {
   if (live) {
     const cur = live.matches.find(m => m.status === 'live') || live.matches.find(m => m.status !== 'finished') || live.matches[live.matches.length-1];
     const idx = live.matches.indexOf(cur);
-    const p = (pl, i) => `<div class="pl ${i===2?'r':''}"><div class="nm">${pl.name ? esc(pl.name) : '–'}</div><div class="sub">${seedOf(pl.name) ? (seedOf(pl.name)==='Q'?'Qualifier':'Setzplatz '+esc(seedOf(pl.name))) : '&nbsp;'}${pl.avg ? ' · Ø '+pl.avg.toFixed(2) : ''}</div></div>`;
+    const p = (pl, i) => `<div class="pl ${i===2?'r':''}"><div class="nm">${pl.name ? esc(pl.name) : '–'}</div><div class="sub">${seedOf(pl.name) ? (seedOf(pl.name)==='Q'?'Qualifier':'Setzplatz '+esc(seedOf(pl.name))) : '&nbsp;'}</div>${avgLine(pl)}</div>`;
+    const avgLine = pl => {
+      if (pl.avg) return `<div class="avg"><b>${pl.avg.toFixed(2)}</b><span>Average</span></div>`;
+      const t = pl.name ? tourAvg(pl.name, cur.no) : null;
+      return t ? `<div class="avg dim"><b>${t.toFixed(2)}</b><span>Turnier-Ø bisher</span></div>` : '';
+    };
+    const cs = currentSet(cur);
     const big = cur.score ? `<div class="big">${cur.score[0]}<i>:</i>${cur.score[1]}</div>` : `<div class="vs">VS</div>`;
     return `<section class="stage">
       <div class="kicker"><span class="dot"></span>Live · ${SESS[live.session]}-Session</div>
       <div class="meta">${ROUND[live.round]||''} · Match ${idx+1} von ${live.matches.length} · Best of ${cur.firstTo*2-1}</div>
       <div class="board">${p(cur.p1,1)}${big}${p(cur.p2,2)}</div>
-      ${cur.sets.length ? `<div class="setchips">${cur.sets.map((s,i)=>`<span class="${s[0]>s[1]?'w1':'w2'}">S${i+1} ${s[0]}–${s[1]}</span>`).join('')}</div>` : ''}
+      ${cs ? `<div class="curset"><span>Satz ${cs.n} · Legs</span><b>${cs.legs[0]}<i>:</i>${cs.legs[1]}</b></div>` : ''}
+      ${cur.sets.length ? `<div class="setchips">${chips(cur)}</div>` : ''}
       <div class="minilist">${live.matches.map(m => mini(m, m === cur)).join('')}</div>
     </section>`;
   }
