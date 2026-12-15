@@ -171,10 +171,10 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 /* Spieler */
 .search{width:100%;padding:13px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:16px;outline:none}
 .search:focus{border-color:var(--muted)}
-.plist{display:grid;gap:6px;margin-top:12px}
+.plist{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin-top:12px}
 @media (min-width:820px){ .plist{grid-template-columns:repeat(2,minmax(0,1fr))} }
 @media (min-width:1100px){ .plist{grid-template-columns:repeat(3,minmax(0,1fr))} }
-.prow{display:flex;align-items:center;gap:10px;padding:11px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;width:100%}
+.prow{display:flex;align-items:center;gap:6px;padding:8px 12px 8px 6px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:14px;text-align:left;width:100%}
 .prow .nm{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .prow .st{font-size:12px;color:var(--muted);white-space:nowrap}
 .prow .st.in{color:var(--green)}
@@ -503,8 +503,8 @@ function allPlayers() {
 }
 function statusText(st) {
   if (st.state === 'champ') return ['🏆 Weltmeister','in'];
-  if (st.state === 'out') return [`raus in ${ROUND[st.round]}`, ''];
-  if (st.state === 'in') return [`dabei · ${ROUND[st.round]}`, 'in'];
+  if (st.state === 'out') return [`raus · ${ROUND[st.round]}`, ''];
+  if (st.state === 'in') return [`● ${ROUND[st.round]}`, 'in'];
   return ['', ''];
 }
 function prow(n) {
