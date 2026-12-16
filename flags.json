@@ -1,0 +1,262 @@
+{
+"countries": {
+"England": {
+"de": "England",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/be/Flag_of_England.svg/80px-Flag_of_England.svg.png"
+},
+"Netherlands": {
+"de": "Niederlande",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/20/Flag_of_the_Netherlands.svg/80px-Flag_of_the_Netherlands.svg.png"
+},
+"United States": {
+"de": "USA",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/a/a4/Flag_of_the_United_States.svg/80px-Flag_of_the_United_States.svg.png"
+},
+"Norway": {
+"de": "Norwegen",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Flag_of_Norway.svg/80px-Flag_of_Norway.svg.png"
+},
+"Macau": {
+"de": "Macau",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/63/Flag_of_Macau.svg/80px-Flag_of_Macau.svg.png"
+},
+"Poland": {
+"de": "Polen",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/1/12/Flag_of_Poland.svg/80px-Flag_of_Poland.svg.png"
+},
+"Germany": {
+"de": "Deutschland",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/b/ba/Flag_of_Germany.svg/80px-Flag_of_Germany.svg.png"
+},
+"Australia": {
+"de": "Australien",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Flag_of_Australia_%28converted%29.svg/80px-Flag_of_Australia_%28converted%29.svg.png"
+},
+"Scotland": {
+"de": "Schottland",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Flag_of_Scotland.svg/80px-Flag_of_Scotland.svg.png"
+},
+"Sweden": {
+"de": "Schweden",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4c/Flag_of_Sweden.svg/80px-Flag_of_Sweden.svg.png"
+},
+"Czech Republic": {
+"de": "Tschechien",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Flag_of_the_Czech_Republic.svg/80px-Flag_of_the_Czech_Republic.svg.png"
+},
+"Turkey": {
+"de": "Türkei",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Flag_of_Turkey.svg/80px-Flag_of_Turkey.svg.png"
+},
+"Wales": {
+"de": "Wales",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Flag_of_Wales.svg/80px-Flag_of_Wales.svg.png"
+},
+"Ireland": {
+"de": "Irland",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Flag_of_Ireland.svg/80px-Flag_of_Ireland.svg.png"
+},
+"People's Republic of China": {
+"de": "China",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fa/Flag_of_the_People%27s_Republic_of_China.svg/80px-Flag_of_the_People%27s_Republic_of_China.svg.png"
+},
+"Lithuania": {
+"de": "Litauen",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/Flag_of_Lithuania.svg/80px-Flag_of_Lithuania.svg.png"
+},
+"Northern Ireland": {
+"de": "Nordirland",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/Flag_of_Northern_Ireland_%281953%E2%80%931972%29.svg/80px-Flag_of_Northern_Ireland_%281953%E2%80%931972%29.svg.png"
+},
+"Argentina": {
+"de": "Argentinien",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/Flag_of_Argentina.svg/80px-Flag_of_Argentina.svg.png"
+},
+"Spain": {
+"de": "Spanien",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9a/Flag_of_Spain.svg/80px-Flag_of_Spain.svg.png"
+},
+"Hong Kong": {
+"de": "Hongkong",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Flag_of_Hong_Kong.svg/80px-Flag_of_Hong_Kong.svg.png"
+},
+"Belgium": {
+"de": "Belgien",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/92/Flag_of_Belgium_%28civil%29.svg/80px-Flag_of_Belgium_%28civil%29.svg.png"
+},
+"Japan": {
+"de": "Japan",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/9/9e/Flag_of_Japan.svg/80px-Flag_of_Japan.svg.png"
+},
+"Kenya": {
+"de": "Kenia",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Flag_of_Kenya.svg/80px-Flag_of_Kenya.svg.png"
+},
+"Canada": {
+"de": "Kanada",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Flag_of_Canada_%28Pantone%29.svg/80px-Flag_of_Canada_%28Pantone%29.svg.png"
+},
+"Philippines": {
+"de": "Philippinen",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Flag_of_the_Philippines.svg/80px-Flag_of_the_Philippines.svg.png"
+},
+"Hungary": {
+"de": "Ungarn",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Flag_of_Hungary.svg/80px-Flag_of_Hungary.svg.png"
+},
+"Austria": {
+"de": "Österreich",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Flag_of_Austria.svg/80px-Flag_of_Austria.svg.png"
+},
+"Latvia": {
+"de": "Lettland",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Flag_of_Latvia.svg/80px-Flag_of_Latvia.svg.png"
+},
+"South Africa": {
+"de": "Südafrika",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/af/Flag_of_South_Africa.svg/80px-Flag_of_South_Africa.svg.png"
+},
+"New Zealand": {
+"de": "Neuseeland",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Flag_of_New_Zealand.svg/80px-Flag_of_New_Zealand.svg.png"
+},
+"Portugal": {
+"de": "Portugal",
+"u": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Flag_of_Portugal_%28official%29.svg/80px-Flag_of_Portugal_%28official%29.svg.png"
+},
+"India": {
+"de": "Indien",
+"u": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/41/Flag_of_India.svg/80px-Flag_of_India.svg.png"
+}
+},
+"players": {
+"luke littler": "England",
+"joe cullen": "England",
+"tommy morris": "England",
+"scott williams": "England",
+"chris dobey": "England",
+"ian white": "England",
+"connor scutt": "England",
+"carl wilson": "England",
+"james wade": "England",
+"beau greaves": "England",
+"jack drayton": "England",
+"nathan aspinall": "England",
+"callan rydz": "England",
+"rob cross": "England",
+"luke humphries": "England",
+"owen bates": "England",
+"bradley brooks": "England",
+"ritchie edhouse": "England",
+"james hurrell": "England",
+"charlie manby": "England",
+"ricky evans": "England",
+"darryl pilgrim": "England",
+"joe hunt": "England",
+"archie self": "England",
+"andrew gilding": "England",
+"henry coates": "England",
+"justin hood": "England",
+"michael smith": "England",
+"ross smith": "England",
+"stephen bunting": "England",
+"gemma hayter": "England",
+"tom bissell": "England",
+"ryan searle": "England",
+"tom sykes": "England",
+"cam crabtree": "England",
+"luke woodhouse": "England",
+"fallon sherrock": "England",
+"ryan joyce": "England",
+"dave chisnall": "England",
+"lisa ashton": "England",
+"christian kist": "Netherlands",
+"maik kuivenhoven": "Netherlands",
+"jeffrey de zwaan": "Netherlands",
+"kevin doets": "Netherlands",
+"jimmy van schie": "Netherlands",
+"jermaine wattimena": "Netherlands",
+"gian van veen": "Netherlands",
+"stef kosters": "Netherlands",
+"danny noppert": "Netherlands",
+"niels zonneveld": "Netherlands",
+"dirk van duijvenbode": "Netherlands",
+"raymond van barneveld": "Netherlands",
+"alexander merkx": "Netherlands",
+"richard veenstra": "Netherlands",
+"michael van gerwen": "Netherlands",
+"wessel nijman": "Netherlands",
+"jamai van den herik": "Netherlands",
+"jurjen van der velde": "Netherlands",
+"adam sevada": "United States",
+"fred krueger": "United States",
+"gary mawson": "United States",
+"cor dekker": "Norway",
+"kam weng cheng": "Macau",
+"dawid herberg": "Poland",
+"krzysztof ratajski": "Poland",
+"sebastian bialecki": "Poland",
+"gabriel clemens": "Germany",
+"ricardo pietreczko": "Germany",
+"daniel klose": "Germany",
+"paul krohne": "Germany",
+"martin schindler": "Germany",
+"lukas wenig": "Germany",
+"niko springer": "Germany",
+"leon weber": "Germany",
+"max hopp": "Germany",
+"mal cuming": "Australia",
+"brody klinge": "Australia",
+"raymond smith": "Australia",
+"damon heta": "Australia",
+"cameron menzies": "Scotland",
+"peter wright": "Scotland",
+"gary anderson": "Scotland",
+"alan soutar": "Scotland",
+"greg ritchie": "Scotland",
+"jeffrey de graaf": "Sweden",
+"daniel larsson": "Sweden",
+"vicky pruim": "Sweden",
+"anton ostlund": "Sweden",
+"david fidler": "Czech Republic",
+"adam gawlas": "Czech Republic",
+"karel sedlacek": "Czech Republic",
+"kaya baysal": "Turkey",
+"derek coulson": "Wales",
+"jonny clayton": "Wales",
+"rob owen": "Wales",
+"gerwyn price": "Wales",
+"william oconnor": "Ireland",
+"brendan dolan": "Ireland",
+"mickey mansell": "Ireland",
+"keane barry": "Ireland",
+"lihao wen": "People's Republic of China",
+"darius labanauskas": "Lithuania",
+"josh rock": "Northern Ireland",
+"daryl gurney": "Northern Ireland",
+"jesus salate": "Argentina",
+"cristo reyes": "Spain",
+"lok yin lee": "Hong Kong",
+"man lok leung": "Hong Kong",
+"kim huybrechts": "Belgium",
+"mario vandenbogaerde": "Belgium",
+"mike de decker": "Belgium",
+"haruki muramatsu": "Japan",
+"motomu sakai": "Japan",
+"ryuta arihara": "Japan",
+"david munyua": "Kenya",
+"jim long": "Canada",
+"brayden hall": "Canada",
+"david cameron": "Canada",
+"christian perez": "Philippines",
+"paolo nebrida": "Philippines",
+"andras borbely": "Hungary",
+"mensur suljovic": "Austria",
+"rusty-jake rodriguez": "Austria",
+"madars razma": "Latvia",
+"rudie van staden": "South Africa",
+"ben robb": "New Zealand",
+"jose marques": "Portugal",
+"nitin kumar": "India"
+}
+}
