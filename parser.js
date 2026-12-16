@@ -139,7 +139,7 @@
 
   function parseBracketBlock(block) {
     const rounds = {};
-    const re = /\|\s*RD(\d)-(seed|team|score)0*(\d+)\s*=\s*([^\n]*)/g;
+    const re = /\|[ \t]*RD(\d)-(seed|team|score)0*(\d+)[ \t]*=[ \t]*([^\n]*)/g;
     let m;
     while ((m = re.exec(block))) {
       const r = +m[1], slot = +m[3], key = m[2];
