@@ -96,6 +96,10 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .board .avg b{display:block;font-family:var(--num);font-weight:700;font-size:24px;color:var(--cream);line-height:1}
 .board .avg span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
 .board .avg.dim b{color:var(--muted);font-size:20px}
+.tvbtn{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;padding:13px 16px;border-radius:14px;background:var(--text);color:#111;font-weight:700;font-size:15px;text-decoration:none}
+.tvbtn svg{width:18px;height:18px;color:var(--red)}
+.tvbtn small{font-weight:600;color:#666;font-size:12px}
+.tvbtn:active{transform:scale(.98)}
 .curset{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px auto 4px;padding:8px 16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(229,49,58,.35);width:max-content}
 .curset span{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
 .curset b{font-family:var(--num);font-weight:800;font-size:30px;line-height:1;letter-spacing:1px}
@@ -270,7 +274,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797426871"></script>
+<script src="parser.js?v=1797434601"></script>
 <script>
 (() => {
 const API = 'https://en.wikipedia.org/w/api.php?action=parse&page=2027_PDC_World_Darts_Championship&prop=wikitext&format=json&formatversion=2&origin=*';
@@ -531,6 +535,10 @@ function stage(ss) {
       ${cs ? `<div class="curset"><span>Satz ${cs.n} · Legs</span><b>${cs.legs[0]}<i>:</i>${cs.legs[1]}</b></div>` : ''}
       ${cur.sets.length ? `<div class="setchips">${chips(cur)}</div>` : ''}
       <div class="minilist">${live.matches.map(m => mini(m, m === cur)).join('')}</div>
+      <a class="tvbtn" href="https://pluto.tv/de/live-tv/64b67f0424ade50008a3be17" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+        Live ansehen · Pluto TV <small>kostenlos</small>
+      </a>
     </section>`;
   }
   if (next) {
