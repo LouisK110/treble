@@ -151,6 +151,7 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .seed{display:inline-block;font-family:var(--num);font-weight:700;font-size:12px;color:var(--bg);background:var(--cream);border-radius:5px;padding:0 5px;margin:0 5px;vertical-align:1px}
 .seed.q{background:transparent;color:var(--muted);border:1px solid var(--line)}
 .ms{text-align:center;font-family:var(--num);font-weight:800;font-size:26px;letter-spacing:1px}
+.ms .dt{display:block;font-size:11px;font-family:Inter,sans-serif;font-weight:700;color:var(--cream);letter-spacing:.3px;white-space:nowrap}
 .ms .t{font-size:16px;font-weight:600;color:var(--muted);letter-spacing:.5px}
 .ms .lv{display:block;white-space:nowrap;font-size:10px;font-family:Inter,sans-serif;font-weight:700;color:var(--red);letter-spacing:1px}
 .mdet{display:none;padding:0 14px 14px;border-top:1px dashed var(--line)}
@@ -452,7 +453,8 @@ function tourAvg(name, exceptNo) {
 }
 
 /* ---------- Bausteine ---------- */
-function matchCard(m) {
+function matchCard(m, opt) {
+  opt = opt || {};
   const fav = isFav(m.p1.name) || isFav(m.p2.name);
   const open = S.open.has(m.no);
   const side = (p, i) => {
@@ -463,7 +465,7 @@ function matchCard(m) {
   let mid;
   const cs = currentSet(m);
   if (m.score) mid = `<div class="ms">${m.score[0]}:${m.score[1]}${cs ? `<span class="lv">S${cs.n} · ${cs.legs[0]}:${cs.legs[1]}</span>` : ''}</div>`;
-  else mid = `<div class="ms"><span class="t"><small style="display:block;font-size:10px;font-family:Inter,sans-serif;font-weight:600;color:var(--dim);letter-spacing:.5px">CA.</small>${hm(eta(m))}</span></div>`;
+  else mid = `<div class="ms"><span class="t">${opt.date ? `<small class="dt">${fmt(m.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</small>` : ''}<small style="display:block;font-size:10px;font-family:Inter,sans-serif;font-weight:600;color:var(--dim);letter-spacing:.5px">CA.</small>${hm(eta(m))}</span></div>`;
   const sets = m.sets.length ? `<div class="setchips">${chips(m)}</div>` : '';
   return `<div class="match ${fav?'fav':''} ${m.status==='live'?'live':''} ${open?'open':''}" data-no="${m.no}">
     <button class="mrow" data-toggle="${m.no}">${side(m.p1,1)}${mid}${side(m.p2,2)}</button>
@@ -533,6 +535,35 @@ function mini(m, now) {
   return `<div class="mini ${now?'now':''}"><span class="n">${m.no}</span><span>${n(m.p1,1)}</span><span class="s">${m.score ? m.score[0]+':'+m.score[1] : `<span style="font-size:14px;color:var(--muted);font-weight:600">${hm(eta(m))}</span>`}</span><span class="r">${n(m.p2,2)}</span></div>`;
 }
 
+/* Alle anstehenden Matches der Favoriten: fest angesetzte + Paarungen aus dem Baum ohne Termin */
+function favUpcoming() {
+  if (!S.favs.size) return '';
+  const items = [];
+  const seen = new Set();
+  S.data.matches.forEach(m => {
+    if (m.status === 'finished') return;
+    if (!(isFav(m.p1.name) || isFav(m.p2.name))) return;
+    if (seen.has(m.no)) return;
+    seen.add(m.no);
+    items.push({ t: m.start, html: matchCard(m, { date: true }) });
+  });
+  ['2','3','4','QF','SF','F'].forEach(round => {
+    const first = S.data.matches.filter(m => m.round === round).sort((a,b) => a.start - b.start)[0];
+    unscheduledPairs(round).forEach(x => {
+      if (!(isFav(x.a.name) || isFav(x.b.name))) return;
+      const side = (p, t, r) => p.name
+        ? `<div class="mp ${r?'r':''}"><div class="nm">${r ? seedHtml(p.name) : ''}${esc(p.name)}${r ? '' : seedHtml(p.name)}</div></div>`
+        : `<div class="mp ${r?'r':''}"><div class="nm tbd">Sieger ${esc(t || 'offen')}</div></div>`;
+      const when = first ? `<small class="dt">ab ${fmt(first.start,{weekday:'short',day:'2-digit',month:'2-digit'})}</small>` : '';
+      items.push({ t: first ? first.start : Infinity, html:
+        `<div class="match fav"><div class="mrow">${side(x.a, x.ta, 0)}<div class="ms"><span class="t">${when}<small style="display:block;font-size:10px;font-family:Inter,sans-serif;font-weight:600;color:var(--dim);letter-spacing:.5px">${ROUND[round]}</small><span style="font-size:12px;white-space:nowrap">Termin folgt</span></span></div>${side(x.b, x.tb, 1)}</div></div>` });
+    });
+  });
+  if (!items.length) return '';
+  items.sort((a, b) => a.t - b.t);
+  return `<h2 class="sec">Deine Spieler</h2>${items.map(i => i.html).join('')}`;
+}
+
 /* ---------- Ansichten ---------- */
 function viewJetzt() {
   const ss = sessions();
@@ -540,20 +571,10 @@ function viewJetzt() {
   const recent = ss.filter(s => s.state === 'done').slice(-2).reverse();
   const upcoming = ss.filter(s => s.state === 'next').slice(0, 3);
   const live = ss.find(s => s.state === 'live');
-  // Für jeden Favoriten das nächste noch nicht beendete Match, ohne Doppelte, nach Startzeit sortiert
-  const favM = [];
-  [...S.favs].forEach(name => {
-    const next = S.data.matches
-      .filter(m => m.status !== 'finished' && (m.p1.name === name || m.p2.name === name))
-      .sort((a, b) => a.start - b.start || a.no - b.no)[0];
-    if (next && !favM.includes(next)) favM.push(next);
-  });
-  favM.sort((a, b) => a.start - b.start || a.no - b.no);
-  const favBlock = favM.length
-    ? `<h2 class="sec">Deine Spieler · nächste Matches</h2><div class="cols2">${favM.map(matchCard).join('')}</div>`
-    : '';
-  return `${favBlock}<div class="grid2">
+  const favBlock = favUpcoming();
+  return `<div class="grid2">
     <div class="stick">${stage(ss)}
+      ${favBlock}
     </div>
     <div>
       ${recent.length ? `<h2 class="sec">Letzte Ergebnisse</h2>${recent.map(sessionBlock).join('')}` : ''}
