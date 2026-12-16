@@ -540,10 +540,20 @@ function viewJetzt() {
   const recent = ss.filter(s => s.state === 'done').slice(-2).reverse();
   const upcoming = ss.filter(s => s.state === 'next').slice(0, 3);
   const live = ss.find(s => s.state === 'live');
-  const favM = S.data.matches.filter(m => (isFav(m.p1.name) || isFav(m.p2.name)) && m.status !== 'finished').slice(0, 3);
-  return `<div class="grid2">
+  // Für jeden Favoriten das nächste noch nicht beendete Match, ohne Doppelte, nach Startzeit sortiert
+  const favM = [];
+  [...S.favs].forEach(name => {
+    const next = S.data.matches
+      .filter(m => m.status !== 'finished' && (m.p1.name === name || m.p2.name === name))
+      .sort((a, b) => a.start - b.start || a.no - b.no)[0];
+    if (next && !favM.includes(next)) favM.push(next);
+  });
+  favM.sort((a, b) => a.start - b.start || a.no - b.no);
+  const favBlock = favM.length
+    ? `<h2 class="sec">Deine Spieler · nächste Matches</h2><div class="cols2">${favM.map(matchCard).join('')}</div>`
+    : '';
+  return `${favBlock}<div class="grid2">
     <div class="stick">${stage(ss)}
-      ${favM.length ? `<h2 class="sec">Deine Spieler</h2>${favM.map(matchCard).join('')}` : ''}
     </div>
     <div>
       ${recent.length ? `<h2 class="sec">Letzte Ergebnisse</h2>${recent.map(sessionBlock).join('')}` : ''}
