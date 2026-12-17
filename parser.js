@@ -280,7 +280,7 @@
         chosen = blocks.find(b => b.start > pos && b.start < endPos) || null;
       }
     }
-    if (!chosen && blocks.length) {
+    if (!chosen && blocks.length && !ev.night) {
       // Hauptfeld = Baum mit den meisten Spielern
       chosen = blocks.slice().sort((a, b) => (b.size - a.size) || (b.text.length - a.text.length))[0];
     }
