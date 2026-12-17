@@ -27,12 +27,12 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding-bottom:calc(84px + var(--safe-b));background:#0a0b0b}
+body{min-height:100vh;padding-bottom:calc(84px + var(--safe-b));background:transparent!important}
 /* Hintergrund „Dartboard“: feine Segmente und Ringe oben rechts mit rotem Glühen */
 .bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   background:radial-gradient(90% 50% at 100% 0%, rgba(229,49,58,.16), transparent 70%)}
-.bgfx::before{content:"";position:absolute;width:900px;height:900px;right:-430px;top:-380px;border-radius:50%;
-  background:repeating-conic-gradient(from -9deg, rgba(229,49,58,.07) 0 9deg, transparent 9deg 18deg);
+.bgfx::before{content:"";position:absolute;width:900px;height:900px;right:-470px;top:-300px;border-radius:50%;
+  background:repeating-conic-gradient(from -9deg, rgba(229,49,58,.09) 0 9deg, transparent 9deg 18deg);
   -webkit-mask:repeating-radial-gradient(circle, #000 0 52px, transparent 52px 60px, #000 60px 134px, transparent 134px 140px);
           mask:repeating-radial-gradient(circle, #000 0 52px, transparent 52px 60px, #000 60px 134px, transparent 134px 140px)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -277,7 +277,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797503739"></script>
+<script src="parser.js?v=1797503829"></script>
 <script>
 (() => {
 const API = 'https://en.wikipedia.org/w/api.php?action=parse&page=2027_PDC_World_Darts_Championship&prop=wikitext&format=json&formatversion=2&origin=*';
