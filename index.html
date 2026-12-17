@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#0a0d0c; --bg2:#0f1412; --card:#151b18; --card2:#1b231f; --line:#26302b;
+  --bg:#0a0b0b; --bg2:#0f1412; --card:rgba(21,27,24,.84); --card2:rgba(27,35,31,.9); --line:#26302b;
   --text:#f1f2ec; --muted:#8e9a93; --dim:#5d6a63;
   --red:#e5313a; --green:#1fae5b; --gold:#f5c046; --cream:#f3e6c4;
   --r:16px;
@@ -27,17 +27,19 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
-body{min-height:100vh;padding-bottom:calc(84px + var(--safe-b));
-  background:
-    radial-gradient(1200px 500px at 50% -260px, rgba(229,49,58,.16), transparent 70%),
-    radial-gradient(900px 400px at 110% 10%, rgba(31,174,91,.08), transparent 60%),
-    var(--bg);
-  background-attachment:fixed}
+body{min-height:100vh;padding-bottom:calc(84px + var(--safe-b));background:#0a0b0b}
+/* Hintergrund „Dartboard“: feine Segmente und Ringe oben rechts mit rotem Glühen */
+.bgfx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  background:radial-gradient(90% 50% at 100% 0%, rgba(229,49,58,.16), transparent 70%)}
+.bgfx::before{content:"";position:absolute;width:900px;height:900px;right:-430px;top:-380px;border-radius:50%;
+  background:repeating-conic-gradient(from -9deg, rgba(229,49,58,.07) 0 9deg, transparent 9deg 18deg);
+  -webkit-mask:repeating-radial-gradient(circle, #000 0 52px, transparent 52px 60px, #000 60px 134px, transparent 134px 140px);
+          mask:repeating-radial-gradient(circle, #000 0 52px, transparent 52px 60px, #000 60px 134px, transparent 134px 140px)}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 
 /* Kopf */
-header{position:sticky;top:0;z-index:20;padding-top:var(--safe-t);background:linear-gradient(var(--bg) 70%, rgba(10,13,12,0));}
+header{position:sticky;top:0;z-index:20;padding-top:var(--safe-t);background:linear-gradient(rgba(10,11,11,.92) 70%, rgba(10,11,11,0));}
 .top{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
 .logo{display:flex;align-items:center;gap:10px}
 .logo svg{width:34px;height:34px}
@@ -242,6 +244,7 @@ footer a{color:var(--muted)}
 </style>
 </head>
 <body>
+<div class="bgfx" aria-hidden="true"></div>
 <header>
   <div class="wrap">
     <div class="top">
@@ -274,7 +277,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797434601"></script>
+<script src="parser.js?v=1797503739"></script>
 <script>
 (() => {
 const API = 'https://en.wikipedia.org/w/api.php?action=parse&page=2027_PDC_World_Darts_Championship&prop=wikitext&format=json&formatversion=2&origin=*';
