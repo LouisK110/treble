@@ -47,6 +47,9 @@ header{position:sticky;top:0;z-index:20;padding-top:var(--safe-t);background:lin
 .logo small{display:block;color:var(--muted);font-size:11.5px;font-weight:500;letter-spacing:.2px;margin-top:2px;white-space:nowrap}
 .sync{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;white-space:nowrap}
 @media (max-width:400px){ .logo small{font-size:10.5px} .sync{font-size:11px} }
+#syncText{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+#syncText small{font-size:10px;color:var(--dim)}
+#syncText b{font-family:var(--num);font-weight:700;font-size:16px;color:var(--text);letter-spacing:.3px}
 .sync button{width:34px;height:34px;border-radius:50%;background:var(--card);display:grid;place-items:center;border:1px solid var(--line)}
 .sync button.spin svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -277,7 +280,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797538947"></script>
+<script src="parser.js?v=1797539022"></script>
 <script>
 (() => {
 const WAPI = (t, prop) => 'https://en.wikipedia.org/w/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=' + (prop || 'wikitext') + '&format=json&formatversion=2&origin=*&redirects=1';
@@ -978,9 +981,9 @@ function closeSheet() {
 /* „Wikipedia-Stand: 17:31“ – wann die Daten zuletzt nachgetragen wurden */
 function wikiStand() {
   const t = S.data && S.data.wikiTs;
-  if (!t) return S.updated ? 'geladen ' + hm(S.updated) : '';
+  if (!t) return S.updated ? '<small>geladen</small><b>' + hm(S.updated) + '</b>' : '';
   const today = dayKey(t) === dayKey(Date.now());
-  return 'Wikipedia-Stand: ' + (today ? '' : fmt(t, { day:'2-digit', month:'2-digit' }) + ' ') + hm(t);
+  return '<small>Wikipedia-Stand</small><b>' + (today ? '' : fmt(t, { day:'2-digit', month:'2-digit' }) + ' ') + hm(t) + '</b>';
 }
 
 /* ---------- Rendern ---------- */
@@ -997,7 +1000,7 @@ function render() {
     return;
   }
   const mins = Math.round((Date.now() - S.updated) / 6e4);
-  sync.textContent = wikiStand();
+  sync.innerHTML = wikiStand();
   const v = { jetzt: viewJetzt, plan: viewPlan, baum: viewBaum, spieler: viewSpieler, stats: viewStats }[S.view] || viewJetzt;
   const scrollTree = document.querySelector('.tree')?.scrollLeft;
   main.innerHTML = (S.error ? `<div class="err">${esc(S.error)}</div>` : '') + v() +
@@ -1047,7 +1050,7 @@ setInterval(() => {
   const liveNow = isWM() ? sessions().some(s => s.state === 'live') : (S.event && Date.now() >= S.event.start && Date.now() < S.event.end + DAY);
   const every = liveNow ? 30e3 : 60e3;
   if (Date.now() - lastLoad >= every) { lastLoad = Date.now(); load(); }
-  else if (S.view !== 'spieler') { const mins = Math.round((Date.now() - S.updated) / 6e4); document.getElementById('syncText').textContent = wikiStand(); }
+  else if (S.view !== 'spieler') { const mins = Math.round((Date.now() - S.updated) / 6e4); document.getElementById('syncText').innerHTML = wikiStand(); }
 }, 10e3);
 // Beim Zurückkehren in die App (iPhone/iPad pausiert Apps im Hintergrund) sofort neu laden
 function wake() {
