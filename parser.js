@@ -188,5 +188,146 @@
     return { matches, bracket, seeds };
   }
 
-  global.TrebleParser = { parse, parseSchedule, parseBracket };
+  /* ================= Allgemeine Turniere (nicht nur WM) ================= */
+
+  const MON = Object.assign({}, MONTHS, { Jan: 0, Feb: 1, Mar: 2, Apr: 3, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Sept: 8, Oct: 9, Nov: 10, Dec: 11 });
+
+  // Findet alle Turnierbaum-Vorlagen ({{32TeamBracket …}} oder {{#invoke:bracket|16TeamBracket …}}) samt Position
+  function bracketBlocks(wt) {
+    const out = [];
+    const re = /\{\{\s*(?:#invoke:\s*bracket\s*\|\s*)?(\d+)(?:Team|Round)Bracket[\w-]*/gi;
+    let m;
+    while ((m = re.exec(wt))) {
+      let depth = 0, i = m.index;
+      for (; i < wt.length - 1; i++) {
+        if (wt[i] === '{' && wt[i + 1] === '{') { depth++; i++; }
+        else if (wt[i] === '}' && wt[i + 1] === '}') { depth--; i++; if (depth === 0) break; }
+      }
+      out.push({ size: +m[1], start: m.index, end: i + 1, text: wt.slice(m.index, i + 1) });
+      re.lastIndex = i + 1;
+    }
+    return out;
+  }
+
+  function roundKey(name, idx, total) {
+    const n = name.toLowerCase();
+    if (/prelim/.test(n)) return 'P';
+    if (/quarter/.test(n)) return 'QF';
+    if (/semi/.test(n)) return 'SF';
+    if (/^final$|^the final$/.test(n.trim())) return 'F';
+    const w = { first: '1', second: '2', third: '3', fourth: '4', fifth: '5' };
+    for (const k in w) if (n.indexOf(k) === 0) return w[k];
+    if (/last 16/.test(n)) return 'L16';
+    if (/last 32/.test(n)) return 'L32';
+    return idx === total - 1 ? 'F' : 'R' + (idx + 1);
+  }
+
+  // „'''First round''' ''(best of 19 legs)''<br>18–20 July“ → Name, Modus, Tage
+  function parseRoundHeader(raw, idx, total, ctx) {
+    const txt = raw.replace(/\{\{\s*nowrap\s*\|\s*(?:1\s*=)?/i, '').replace(/<br\s*\/?>/gi, '\n')
+      .replace(/'''|''/g, '').replace(/\}\}\s*$/, '').replace(/&nbsp;/g, ' ');
+    const lines = txt.split('\n').map(s => s.replace(/\[\[([^\]|]*\|)?([^\]]*)\]\]/g, '$2').trim()).filter(Boolean);
+    const name = (lines[0] || '').replace(/\(best of[^)]*\)/i, '').trim();
+    const bo = txt.match(/best of (\d+)\s*(sets|legs)/i);
+    const bestOf = bo ? +bo[1] : null, unit = bo ? bo[2].toLowerCase() : null;
+    let from = null, to = null;
+    const dl = lines.slice(1).concat(lines[0]).join(' ');
+    const dm = dl.match(/(\d{1,2})(?:\s+([A-Z][a-z]+))?\s*[–-]\s*(\d{1,2})\s+([A-Z][a-z]+)/) || dl.match(/(\d{1,2})\s+([A-Z][a-z]+)/);
+    if (dm) {
+      const mk = (d, mon) => {
+        const mo = MON[mon]; if (mo == null) return null;
+        let y = ctx.year; if (ctx.startMonth === 11 && mo < 6) y += 1;
+        return Date.UTC(y, mo, +d);
+      };
+      if (dm[4]) { from = mk(dm[1], dm[2] || dm[4]); to = mk(dm[3], dm[4]); }
+      else { from = to = mk(dm[1], dm[2]); }
+    }
+    return { key: roundKey(name, idx, total), name, bestOf, unit, firstTo: bestOf ? Math.ceil(bestOf / 2) : null, from, to };
+  }
+
+  function parseGenericBlock(text, ctx) {
+    const heads = {};
+    const hr = /\|\s*RD(\d)\s*=\s*([^\n]*)/g; let h;
+    while ((h = hr.exec(text))) heads[+h[1]] = h[2];
+    const rounds = parseBracketBlock(text);
+    return rounds.map((pairs, i) => Object.assign(parseRoundHeader(heads[i + 1] || '', i, rounds.length, ctx), { pairs }));
+  }
+
+  // Liest eine beliebige Turnierseite. ev: {year, startMonth, night (Premier-League-Abend, z. B. 'Night 3' oder 'Finals')}
+  function parseEvent(wt, ev) {
+    ev = ev || {};
+    if (/====\s*Section\s*1\s*====/.test(wt)) {
+      const d = parse(wt);
+      d.mode = 'wm';
+      return d;
+    }
+    const ctx = { year: ev.year || new Date().getUTCFullYear(), startMonth: ev.startMonth ?? 0 };
+    let blocks = bracketBlocks(wt);
+    let chosen = null;
+    if (ev.night) {
+      // Abschnitt „=== 5 February – Night 1 ===“ bzw. „Finals“
+      const isFin = /final/i.test(ev.night);
+      const hre = isFin ? /\n==+\s*([^=\n]*Finals?[^=\n]*)==+/gi : new RegExp('\\n==+\\s*(\\d{1,2}\\s+[A-Z][a-z]+\\s*[–-]\\s*' + ev.night.replace(/\s+/g, '\\s*') + '\\b[^=\\n]*)==+', 'gi');
+      let hm, pos = -1;
+      while ((hm = hre.exec(wt))) { pos = hm.index; if (!isFin) break; }
+      if (pos >= 0) {
+        const next = wt.slice(pos + 5).search(/\n==[^=]|\n===[^=]/);
+        const endPos = next < 0 ? wt.length : pos + 5 + next;
+        chosen = blocks.find(b => b.start > pos && b.start < endPos) || null;
+      }
+    }
+    if (!chosen && blocks.length) {
+      // Hauptfeld = Baum mit den meisten Spielern
+      chosen = blocks.slice().sort((a, b) => (b.size - a.size) || (b.text.length - a.text.length))[0];
+    }
+    const rounds = chosen ? parseGenericBlock(chosen.text, ctx) : [];
+    const seeds = {};
+    (rounds[0] ? rounds[0].pairs : []).forEach(pr => pr.forEach(p => { if (p.name && p.seed) seeds[p.name] = p.seed; }));
+    return { mode: 'bracket', rounds, seeds, matches: [] };
+  }
+
+  /* Turnierkalender aus „2027 in darts“ */
+  function parseCalDate(str, year) {
+    const parts = str.split(/\s*[–-]\s*/);
+    const a = parts[0].match(/([A-Z][a-z]+)\s+(\d{1,2})(?:,\s*(\d{4}))?/);
+    if (!a) return null;
+    const y1 = a[3] ? +a[3] : year;
+    const start = Date.UTC(y1, MON[a[1]], +a[2]);
+    let end = start;
+    if (parts[1]) {
+      const b = parts[1].match(/^(?:([A-Z][a-z]+)\s+)?(\d{1,2})(?:,\s*(\d{4}))?/);
+      if (b) {
+        const mo = b[1] ? MON[b[1]] : MON[a[1]];
+        const y2 = b[3] ? +b[3] : year;
+        end = Date.UTC(y2, mo, +b[2]);
+      }
+    }
+    return { start, end };
+  }
+
+  function parseCalendar(wt, year) {
+    const pdcEnd = wt.search(/\n==\s*\[\[World Darts Federation/);
+    const pdc = pdcEnd > 0 ? wt.slice(0, pdcEnd) : wt;
+    const events = [];
+    const majorsStart = pdc.search(/===\s*Major events\s*===/);
+    const majorsEnd = pdc.search(/====\s*\[\[Premier League Darts/);
+    const majors = majorsStart >= 0 ? pdc.slice(majorsStart, majorsEnd > majorsStart ? majorsEnd : undefined) : '';
+    const lr = /^\*\s*([^:\n]+?):\s*\[\[([^\]|]+)\|([^\]]+)\]\](?:\s*in\s*\{\{\s*Flag icon\s*\|([^}]+)\}\}\s*\[\[(?:[^\]|]*\|)?([^\]]+)\]\])?/gm;
+    let m;
+    while ((m = lr.exec(majors))) {
+      const d = parseCalDate(m[1], year); if (!d) continue;
+      events.push({ page: m[2].trim(), name: m[3].trim(), country: m[4] ? m[4].trim() : null, city: m[5] ? m[5].trim() : null, start: d.start, end: d.end, type: /Premier League/i.test(m[3]) ? 'pl' : 'major' });
+    }
+    // Premier-League-Abende
+    const plPage = (events.find(e => e.type === 'pl') || {}).page || (year + ' Premier League Darts');
+    const nr = /^\*\s*([A-Z][a-z]+\s+\d{1,2}):\s*Premier League\s*[-–]\s*(Night\s*\d+|Finals?)[^\n]*?in\s*\{\{\s*Flag icon\s*\|([^}]+)\}\}\s*\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/gm;
+    const nights = [];
+    while ((m = nr.exec(pdc))) {
+      const d = parseCalDate(m[1], year); if (!d) continue;
+      nights.push({ page: plPage, name: 'Premier League', night: m[2].replace(/\s+/, ' '), country: m[3].trim(), city: m[4].trim(), start: d.start, end: d.start, type: 'plnight' });
+    }
+    return { events, nights };
+  }
+
+  global.TrebleParser = { parse, parseSchedule, parseBracket, parseEvent, parseCalendar, bracketBlocks };
 })(typeof window !== 'undefined' ? window : globalThis);
