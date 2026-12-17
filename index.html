@@ -105,6 +105,13 @@ h2.sec::after{content:"";flex:1;height:1px;background:var(--line)}
 .tvbtn svg{width:18px;height:18px;color:var(--red)}
 .tvbtn small{font-weight:600;color:#666;font-size:12px}
 .tvbtn:active{transform:scale(.98)}
+.lstats{position:relative;z-index:1;margin:14px 0 4px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.07)}
+.lsr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:4px 0}
+.lsr + .lsr{border-top:1px solid rgba(255,255,255,.06)}
+.lsr b{font-family:var(--num);font-weight:700;font-size:19px}
+.lsr b:last-child{text-align:right}
+.lsr span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;padding:0 10px;text-align:center}
+.lsrc{font-size:10.5px;color:var(--dim);text-align:center;margin-top:6px}
 .curset{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px auto 4px;padding:8px 16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid rgba(229,49,58,.35);width:max-content}
 .curset span{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px}
 .curset b{font-family:var(--num);font-weight:800;font-size:30px;line-height:1;letter-spacing:1px}
@@ -280,7 +287,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797539022"></script>
+<script src="parser.js?v=1797540430"></script>
 <script>
 (() => {
 const WAPI = (t, prop) => 'https://en.wikipedia.org/w/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=' + (prop || 'wikitext') + '&format=json&formatversion=2&origin=*&redirects=1';
@@ -417,6 +424,51 @@ async function loadEventFlags(page) {
   for (const k in m.players) if (!FLAGS.players[k]) FLAGS.players[k] = m.players[k];
 }
 
+/* ---------- Live-Daten (Sportradar über die Zwischenstation) ---------- */
+const LIVE_URL = 'https://treble-live.louiskreis.workers.dev/live';
+let LIVE = store.get('live', { ts: 0, matches: {} });
+const pairKey = (a, b) => [fkey(a), fkey(b)].sort().join('|');
+function sessionLiveNow() {
+  if (!isWM()) return false;
+  const now = Date.now();
+  return sessions().some(s => now >= s.start - 10 * 60e3 && now < s.start + 6 * 3600e3 && s.matches.some(m => m.status !== 'finished'));
+}
+async function loadLive() {
+  if (!isWM() || !sessionLiveNow()) return;
+  try {
+    const j = await fetch(LIVE_URL, { cache: 'no-store' }).then(r => r.json());
+    if (j && Array.isArray(j.matches) && j.ts) {
+      j.matches.forEach(x => {
+        if (!x.players || x.players.length < 2) return;
+        if (x.competition && !/World Championship/i.test(x.competition)) return;
+        LIVE.matches[pairKey(x.players[0].name, x.players[1].name)] = Object.assign({}, x, { seen: j.ts });
+      });
+      LIVE.ts = Math.max(LIVE.ts || 0, j.ts);
+      // alte Einträge (älter als 2 Tage) aufräumen
+      for (const k in LIVE.matches) if (Date.now() - LIVE.matches[k].seen > 2 * DAY) delete LIVE.matches[k];
+      store.set('live', LIVE);
+    }
+  } catch (e) {}
+}
+function applyLive() {
+  if (!isWM()) return;
+  for (const m of S.data.matches) {
+    if (m.status === 'finished' || !m.p1.name || !m.p2.name) continue;
+    const x = LIVE.matches[pairKey(m.p1.name, m.p2.name)];
+    if (!x || Date.now() - x.seen > 8 * 3600e3) continue;
+    const flip = fkey(x.players[0].name) !== fkey(m.p1.name);
+    const o = a => flip ? [a[1], a[0]] : a;
+    if (x.score && x.score[0] != null) m.score = o(x.score);
+    m.sets = (x.periods || []).map(pp => o([pp[0], pp[1]]));
+    const st = o(x.players.map(pp => pp.stats || {}));
+    m.live = { avg: st.map(v => v.average_3_darts), co: st.map(v => v.checkout_percentage), s180: st.map(v => v.scores_180s),
+      hco: st.map(v => v.highest_checkout), ton: st.map(v => v.scores_100s_plus), ts: x.seen };
+    const done = m.score && Math.max(...m.score) >= m.firstTo;
+    if (done || x.status === 'closed' || x.status === 'ended') { m.status = 'finished'; m.winner = m.score[0] > m.score[1] ? 1 : 2; }
+    else { m.status = 'live'; m.stale = x.seen < LIVE.ts; } // nicht mehr in der Live-Liste: vermutlich gerade vorbei
+  }
+}
+
 /* ---------- Daten ---------- */
 async function load(manual) {
   const btn = document.getElementById('refreshBtn');
@@ -448,6 +500,7 @@ async function load(manual) {
       if (ts) parsed.wikiTs = Date.parse(ts);
     } catch (e) {}
     S.data = parsed; S.updated = Date.now(); S.error = null;
+    if (parsed.mode === 'wm') { await loadLive(); applyLive(); }
     store.set('cache', { id: evId(ev), data: parsed, updated: S.updated });
   } catch (e) {
     S.error = 'Gerade keine Verbindung zu den Daten' + (S.data ? ' – du siehst den letzten Stand.' : '.');
@@ -663,14 +716,28 @@ function countdown(ts) {
   return `${m}<small>Min</small>${String(s).padStart(2,'0')}<small>Sek</small>`;
 }
 
+function liveStats(m) {
+  if (!m.live) return '';
+  const L = m.live, f = (v, d) => v == null ? '–' : (d ? (+v).toFixed(d) : v);
+  const row = (lab, a, b, d, suf) => `<div class="lsr"><b>${f(a, d)}${a != null && suf ? suf : ''}</b><span>${lab}</span><b>${f(b, d)}${b != null && suf ? suf : ''}</b></div>`;
+  return `<div class="lstats">
+    ${row('Checkout', L.co[0], L.co[1], 1, ' %')}
+    ${row('180er', L.s180[0], L.s180[1])}
+    ${row('100+', L.ton[0], L.ton[1])}
+    ${row('Höchstes Finish', L.hco[0], L.hco[1])}
+    <div class="lsrc">Live-Daten · Stand ${hm(L.ts)}${m.stale ? ' · aktualisiert gleich' : ''}</div>
+  </div>`;
+}
 function stage(ss) {
   const live = ss.find(s => s.state === 'live');
   const next = ss.find(s => s.state === 'next');
   if (live) {
-    const cur = live.matches.find(m => m.status === 'live') || live.matches.find(m => m.status !== 'finished') || live.matches[live.matches.length-1];
+    const cur = live.matches.find(m => m.status === 'live' && !m.stale) || live.matches.find(m => m.status === 'live') || live.matches.find(m => m.status !== 'finished') || live.matches[live.matches.length-1];
     const idx = live.matches.indexOf(cur);
     const p = (pl, i) => `<div class="pl ${i===2?'r':''}">${flag(pl.name,'big')}<div class="nm">${pl.name ? esc(pl.name) : '–'}</div><div class="sub">${seedOf(pl.name) ? (seedOf(pl.name)==='Q'?'Qualifier':'Setzplatz '+esc(seedOf(pl.name))) : '&nbsp;'}</div>${avgLine(pl)}</div>`;
     const avgLine = pl => {
+      const li = cur.live ? cur.live.avg[pl === cur.p1 ? 0 : 1] : null;
+      if (li && !pl.avg) return `<div class="avg"><b>${li.toFixed(2)}</b><span>Average live</span></div>`;
       if (pl.avg) return `<div class="avg"><b>${pl.avg.toFixed(2)}</b><span>Average</span></div>`;
       const t = pl.name ? tourAvg(pl.name, cur.no) : null;
       return t ? `<div class="avg dim"><b>${t.toFixed(2)}</b><span>Turnier-Ø bisher</span></div>` : '';
@@ -683,6 +750,7 @@ function stage(ss) {
       <div class="board">${p(cur.p1,1)}${big}${p(cur.p2,2)}</div>
       ${cs ? `<div class="curset"><span>Satz ${cs.n} · Legs</span><b>${cs.legs[0]}<i>:</i>${cs.legs[1]}</b></div>` : ''}
       ${cur.sets.length ? `<div class="setchips">${chips(cur)}</div>` : ''}
+      ${liveStats(cur)}
       <div class="minilist">${live.matches.map(m => mini(m, m === cur)).join('')}</div>
       <a class="tvbtn" href="https://pluto.tv/de/live-tv/64b67f0424ade50008a3be17" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
@@ -980,6 +1048,7 @@ function closeSheet() {
 
 /* „Wikipedia-Stand: 17:31“ – wann die Daten zuletzt nachgetragen wurden */
 function wikiStand() {
+  if (LIVE.ts && Date.now() - LIVE.ts < 15 * 60e3 && S.data && S.data.matches.some(m => m.live && m.status === 'live')) return '<small>Live-Stand</small><b>' + hm(LIVE.ts) + '</b>';
   const t = S.data && S.data.wikiTs;
   if (!t) return S.updated ? '<small>geladen</small><b>' + hm(S.updated) + '</b>' : '';
   const today = dayKey(t) === dayKey(Date.now());
