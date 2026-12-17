@@ -256,7 +256,8 @@
   // Liest eine beliebige Turnierseite. ev: {year, startMonth, night (Premier-League-Abend, z. B. 'Night 3' oder 'Finals')}
   function parseEvent(wt, ev) {
     ev = ev || {};
-    if (/====\s*Section\s*1\s*====/.test(wt)) {
+    const isWM = ev.wm != null ? ev.wm : /World Darts Championship/i.test(ev.page || '') || /\bWorld Darts Championship\b/.test((wt.match(/^[^\n]*\n/) || [''])[0]);
+    if (isWM && /====\s*Section\s*1\s*====/.test(wt)) {
       const d = parse(wt);
       d.mode = 'wm';
       return d;
@@ -264,7 +265,10 @@
     const ctx = { year: ev.year || new Date().getUTCFullYear(), startMonth: ev.startMonth ?? 0 };
     let blocks = bracketBlocks(wt);
     let chosen = null;
-    if (ev.night) {
+    if (ev.night && /final/i.test(ev.night)) {
+      // Finals Night: Halbfinale + Finale (Baum mit 4 Spielern), der letzte auf der Seite
+      chosen = blocks.filter(b => b.size === 4).pop() || null;
+    } else if (ev.night) {
       // Abschnitt „=== 5 February – Night 1 ===“ bzw. „Finals“
       const isFin = /final/i.test(ev.night);
       const hre = isFin ? /\n==+\s*([^=\n]*Finals?[^=\n]*)==+/gi : new RegExp('\\n==+\\s*(\\d{1,2}\\s+[A-Z][a-z]+\\s*[–-]\\s*' + ev.night.replace(/\s+/g, '\\s*') + '\\b[^=\\n]*)==+', 'gi');
@@ -281,6 +285,7 @@
       chosen = blocks.slice().sort((a, b) => (b.size - a.size) || (b.text.length - a.text.length))[0];
     }
     const rounds = chosen ? parseGenericBlock(chosen.text, ctx) : [];
+    if (ev.night) rounds.forEach(r => { if (!r.bestOf) { r.bestOf = 11; r.unit = 'legs'; r.firstTo = 6; } });
     const seeds = {};
     (rounds[0] ? rounds[0].pairs : []).forEach(pr => pr.forEach(p => { if (p.name && p.seed) seeds[p.name] = p.seed; }));
     return { mode: 'bracket', rounds, seeds, matches: [] };
