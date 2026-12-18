@@ -287,7 +287,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797540430"></script>
+<script src="parser.js?v=1797597138"></script>
 <script>
 (() => {
 const WAPI = (t, prop) => 'https://en.wikipedia.org/w/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=' + (prop || 'wikitext') + '&format=json&formatversion=2&origin=*&redirects=1';
@@ -1111,7 +1111,10 @@ document.addEventListener('input', e => {
 // Countdown jede Sekunde, Daten jede Minute (alle 30 s während einer Session)
 setInterval(() => {
   const cd = document.getElementById('cd');
-  if (cd) cd.innerHTML = countdown(+cd.dataset.ts);
+  if (cd) {
+    if (+cd.dataset.ts <= Date.now()) { cd.removeAttribute('id'); render(); lastLoad = Date.now(); load(); } // Session beginnt: auf Live umschalten
+    else cd.innerHTML = countdown(+cd.dataset.ts);
+  }
 }, 1000);
 let lastLoad = 0;
 setInterval(() => {

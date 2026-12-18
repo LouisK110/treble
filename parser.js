@@ -45,6 +45,22 @@
   function parsePlayer(cell) {
     const raw = cellContent(cell);
     const bold = /'''/.test(raw);
+    // Spieler als Vorlage, z. B. {{PDCFlag|Luke Littler|avg=102.10}}, {{flagathlete|[[Luke Littler]]|ENG}}, {{dts|...}}
+    const tpl = raw.match(/\{\{\s*(PDCFlag|flagathlete|flagicon athlete|fbaicon|nowrap)\s*\|([^{}]*)\}\}/i);
+    if (tpl && !/^\s*\{\{\s*flagicon\s*\|/i.test(raw)) {
+      const t = tpl[1].toLowerCase();
+      if (t === 'pdcflag') {
+        const f = parsePDCFlag(tpl[0]);
+        const after = raw.slice(raw.indexOf(tpl[0]) + tpl[0].length).match(/(\d{2,3}\.\d{1,2})/);
+        if (f.name) return { name: f.name, avg: f.avg || (after ? parseFloat(after[1]) : null), bold };
+      } else {
+        const first = tpl[2].split('|')[0];
+        const nm = cleanName(first);
+        const rest = raw.replace(tpl[0], ' ');
+        const am = rest.match(/(\d{2,3}\.\d{1,2})/);
+        if (nm) return { name: nm, avg: am ? parseFloat(am[1]) : null, bold };
+      }
+    }
     const avgM = raw.match(/(\d{2,3}\.\d{1,2})\s*$/);
     const avg = avgM ? parseFloat(avgM[1]) : null;
     const name = cleanName(avgM ? raw.slice(0, avgM.index) : raw);
@@ -52,8 +68,12 @@
   }
 
   function parseDartScore(cell) {
-    const m = cell.match(/\{\{\s*dart score\s*\|\s*(\d+)\s*\|\s*(\d+)/i);
-    return m ? [parseInt(m[1], 10), parseInt(m[2], 10)] : null;
+    const m = cell.match(/\{\{\s*(?:dart ?score|score)\s*\|\s*(\d+)\s*\|\s*(\d+)/i);
+    if (m) return [parseInt(m[1], 10), parseInt(m[2], 10)];
+    // schlichte Schreibweise: '''3''' – 1  oder  3–2
+    const plain = cellContent(cell).replace(/'''|''/g, '').replace(/&ndash;|&#8211;|\{\{\s*ndash\s*\}\}/gi, '–').trim();
+    const p = plain.match(/^(\d{1,2})\s*[–\-:]\s*(\d{1,2})$/);
+    return p ? [parseInt(p[1], 10), parseInt(p[2], 10)] : null;
   }
 
   function parseSchedule(wt) {
