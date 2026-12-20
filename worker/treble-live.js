@@ -1,6 +1,7 @@
 // Treble Live – Zwischenstation zwischen der App und Sportradar (Darts, Testzugang)
 // - hält den API-Schlüssel geheim (Cloudflare-Secret SR_KEY)
 // - fragt Sportradar nur während einer WM-Session ab und nur, wenn jemand Treble offen hat
+// - holt dabei alle Matches des Tages (laufende und beendete) mit einem einzigen Abruf
 // - teilt die 1.000 Test-Abrufe automatisch bis zum Finale ein (Zähler im KV-Speicher TREBLE)
 
 const BASE = 'https://api.sportradar.com/darts/trial/v2/en';
@@ -101,7 +102,9 @@ export default {
 
     let raw;
     try {
-      const r = await fetch(BASE + '/schedules/live/summaries.json', { headers: { 'x-api-key': env.SR_KEY, accept: 'application/json' } });
+      // alle Matches des Session-Tages (laufende UND beendete) mit einem Abruf
+      const day = new Date((sess || { start: now }).start).toISOString().slice(0, 10);
+      const r = await fetch(BASE + '/schedules/' + day + '/summaries.json', { headers: { 'x-api-key': env.SR_KEY, accept: 'application/json' } });
       st.used += 1;
       if (!r.ok) {
         st.last = now;
@@ -112,7 +115,7 @@ export default {
     } catch (e) {
       return json({ ok: false, error: String(e), used: st.used, matches: st.data || [], ts: st.last });
     }
-    st.data = simplify(raw);
+    st.data = simplify(raw).filter(m => !m.competition || /World Championship/i.test(m.competition));
     st.last = now;
     if (force) st.raw = JSON.stringify(raw).slice(0, 20000);
     await env.TREBLE.put('state', JSON.stringify(st));

@@ -287,7 +287,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797784913"></script>
+<script src="parser.js?v=1797785018"></script>
 <script>
 (() => {
 const WAPI = (t, prop) => 'https://en.wikipedia.org/w/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=' + (prop || 'wikitext') + '&format=json&formatversion=2&origin=*&redirects=1';
@@ -457,6 +457,7 @@ function canonName(n) {
   return n;
 }
 function overlayLive(m, x) {
+  if (x.status === 'not_started' || x.matchStatus === 'not_started' || !x.score || x.score[0] == null) return;
   const flip = fkey(x.players[0].name) !== fkey(m.p1.name);
   const o = a => flip ? [a[1], a[0]] : a;
   if (x.score && x.score[0] != null) m.score = o(x.score);
@@ -484,7 +485,7 @@ function applyLive() {
     overlayLive(m, x);
   }
   // 2) Live-Matches, die Wikipedia noch nicht im Spielplan hat: in die passende Session eintragen
-  const rest = Object.entries(LIVE.matches).filter(([k, x]) => !used.has(k) && now - x.seen < 8 * 3600e3 && x.players && x.players.length > 1)
+  const rest = Object.entries(LIVE.matches).filter(([k, x]) => !used.has(k) && now - x.seen < 8 * 3600e3 && x.players && x.players.length > 1 && x.status !== 'not_started' && x.score && x.score[0] != null)
     .sort((a, b) => Date.parse(a[1].start || 0) - Date.parse(b[1].start || 0));
   if (!rest.length) return;
   const ss = sessions();
