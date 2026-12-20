@@ -287,7 +287,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797785018"></script>
+<script src="parser.js?v=1797785114"></script>
 <script>
 (() => {
 const WAPI = (t, prop) => 'https://en.wikipedia.org/w/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=' + (prop || 'wikitext') + '&format=json&formatversion=2&origin=*&redirects=1';
@@ -433,8 +433,15 @@ function sessionLiveNow() {
   const now = Date.now();
   return sessions().some(s => now >= s.start - 10 * 60e3 && now < s.start + 6 * 3600e3 && s.matches.some(m => m.status !== 'finished'));
 }
+/* Sportradar nur fragen, wenn Wikipedia hinterherhinkt: ein Match müsste laut Plan schon laufen
+   (geschätzter Anwurf ist vorbei), hat auf Wikipedia aber noch kein Endergebnis */
+function wikiLagging() {
+  const now = Date.now();
+  return sessions().some(s => now >= s.start - 10 * 60e3 && now < s.start + 7 * 3600e3 &&
+    s.matches.some(m => m.status !== 'finished' && eta(m) - 5 * 60e3 <= now));
+}
 async function loadLive() {
-  if (!isWM() || !sessionLiveNow()) return;
+  if (!isWM() || !sessionLiveNow() || !wikiLagging()) return;
   try {
     const j = await fetch(LIVE_URL, { cache: 'no-store' }).then(r => r.json());
     if (j && Array.isArray(j.matches) && j.ts) {
