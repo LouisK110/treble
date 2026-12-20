@@ -287,7 +287,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797785114"></script>
+<script src="parser.js?v=1797799618"></script>
 <script>
 (() => {
 const WAPI = (t, prop) => 'https://en.wikipedia.org/w/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=' + (prop || 'wikitext') + '&format=json&formatversion=2&origin=*&redirects=1';
@@ -541,10 +541,12 @@ async function load(manual) {
     } catch (e) {}
     if (parsed.mode === 'wm') { await loadErg(); applyErg(parsed); }
     S.data = parsed; S.updated = Date.now(); S.error = null;
-    if (parsed.mode === 'wm') { await loadLive(); applyLive(); }
+    if (parsed.mode === 'wm') { try { await loadLive(); applyLive(); } catch (e) { console.error('Live', e); S.liveErr = String(e && e.message || e); } }
     store.set('cache', { id: evId(ev), data: parsed, updated: S.updated });
   } catch (e) {
-    S.error = 'Gerade keine Verbindung zu den Daten' + (S.data ? ' – du siehst den letzten Stand.' : '.');
+    const why = /HTTP|fetch|network|Load failed/i.test(String(e && e.message)) ? 'keine Verbindung zu Wikipedia' : 'Wikipedia-Seite konnte nicht gelesen werden (' + String(e && e.message || e).slice(0, 60) + ')';
+    S.error = 'Gerade ' + why + (S.data ? ' – du siehst den letzten Stand.' : '.');
+    console.error('Laden', e);
     if (!S.data) S.data = emptyData();
   }
   btn.classList.remove('spin');
