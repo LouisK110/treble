@@ -287,7 +287,7 @@ footer a{color:var(--muted)}
 <div class="sheetbg" id="sheetbg"></div>
 <div class="sheet" id="sheet"></div>
 
-<script src="parser.js?v=1797799618"></script>
+<script src="parser.js?v=1797799779"></script>
 <script>
 (() => {
 const WAPI = (t, prop) => 'https://en.wikipedia.org/w/api.php?action=parse&page=' + encodeURIComponent(t) + '&prop=' + (prop || 'wikitext') + '&format=json&formatversion=2&origin=*&redirects=1';
@@ -506,6 +506,30 @@ function applyLive() {
     slot.p2 = { name: canonName(x.players[1].name), avg: null };
     slot.fromLive = true;
     overlayLive(slot, x);
+  }
+}
+
+/* ---------- Eigene Ersatz-Ergebnisse (ergebnisse.json im Projekt) ---------- */
+// Wird nach jeder Session von Claude ergänzt. Springt nur ein, wenn Wikipedia ein Match nicht (fertig) eingetragen hat.
+let ERG = store.get('erg', null);
+async function loadErg() {
+  try { ERG = await fetch('ergebnisse.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()); store.set('erg', ERG); } catch (e) {}
+}
+function applyErg(d) {
+  if (!d || d.mode !== 'wm' || !ERG || !ERG.matches) return;
+  for (const m of d.matches) {
+    const e = ERG.matches[m.no];
+    if (!e || (e.round && m.round && String(e.round) !== String(m.round))) continue;
+    if (!m.p1.name && e.p1) m.p1.name = e.p1;
+    if (!m.p2.name && e.p2) m.p2.name = e.p2;
+    if (m.status === 'finished' || !e.score) continue;
+    if (pairKey(m.p1.name, m.p2.name) !== pairKey(e.p1, e.p2)) continue; // nur wenn es wirklich dasselbe Match ist
+    const flip = fkey(e.p1) !== fkey(m.p1.name);
+    const o = a => flip ? [a[1], a[0]] : a.slice();
+    m.score = o(e.score);
+    m.sets = (e.sets || []).map(o);
+    if (e.avg) { const av = o(e.avg); if (av[0]) m.p1.avg = av[0]; if (av[1]) m.p2.avg = av[1]; }
+    if (Math.max(...m.score) >= (m.firstTo || 3)) { m.status = 'finished'; m.winner = m.score[0] > m.score[1] ? 1 : 2; m.fromErg = true; }
   }
 }
 
